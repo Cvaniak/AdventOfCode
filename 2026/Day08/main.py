@@ -141,7 +141,15 @@ class Matrix:
 def part_test():
     data = read_data("test")
     assert part_1(data) == "dceacbed"
-    assert part_2(data) == None
+    assert part_2(data) == "edebcaac"
+
+
+def calc(start_len, step):
+    return start_len + step * (step - 1) // 2
+
+
+def rev_calc(result, start):
+    return (1 + math.sqrt(1 + 4 * (result - start) * 2)) // 2
 
 
 def solve(seed, start, length):
@@ -150,22 +158,27 @@ def solve(seed, start, length):
     while len(string) < start + length:
         string = string + string[step : step + step + 1][::-1]
         step += 1
-        print(string)
-    return string[start - 1 : start + length - 1]
+    return string
 
 
 def part_1(data):
     seed = data[0][6:]
     start = int(data[1][16:])
     length = int(data[2][17:])
-    return solve(seed, start, length)
+    return solve(seed, start, length)[start - 1 : start + length - 1]
 
 
 def part_2(data):
     seed = data[0][6:]
-    start = int(data[1][16:])
+    start = int(data[1][16:]) + 100000000000000
     length = int(data[2][17:])
-    return solve(seed, start, length + 100000000000000)
+    a = int(rev_calc(start, len(seed)))
+    string = solve(seed, a + a, length)
+    b = calc(len(seed), a)
+    new_start = start - b
+    last_string = string[a : a + a + 1][::-1]
+    password = last_string[new_start + 1 : new_start + length + 1]
+    return password
 
 
 if __name__ == "__main__":
