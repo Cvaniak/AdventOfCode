@@ -154,7 +154,7 @@ def get_regions(data):
     return regions
 
 
-def solve(start, region):
+def solve(start, region, end="S"):
     q = [start]
     been = {start: 0}
     step = 1
@@ -164,9 +164,9 @@ def solve(start, region):
         for y, x in q:
             for dy, dx in dir_4:
                 yy, xx = y + dy, x + dx
-                if region[yy][xx] == "S" and res == -1:
+                if region[yy][xx] == end and res == -1:
                     res = step
-                if (yy, xx) not in been and region[yy][xx] in ".S":
+                if (yy, xx) not in been and region[yy][xx] != "#":
                     nq.append((yy, xx))
                     been[(yy, xx)] = step
         q = nq
@@ -187,14 +187,22 @@ def pprint(region, curr):
 
 def precompute_region(region):
     def check(yy, xx, dir):
+        res = []
         dy, dx = dir
-        step = 0
+        step = 1
+        py, px = dx, dy
         while True:
             yy, xx = yy + dy, xx + dx
             if region[yy][xx] == "#":
-                break
+                return res if res else [step - 1]
+            if (
+                region[yy][xx] in "S@."
+                or region[yy + py][xx + px] != "#"
+                or region[yy - py][xx - px] != "#"
+                or region[yy + dy][xx + dx] == "#"
+            ):
+                res.append(step)
             step += 1
-        return step
 
     mp = {}
     for y in range(len(region)):
@@ -202,57 +210,51 @@ def precompute_region(region):
             if region[y][x] == "#":
                 continue
             mp[(y, x)] = [check(y, x, dir) for dir in dir_4]
+    return mp
 
 
-def solve_2(starting_points, end_points, region):
+def solve_2(starting_points, end_points, region, paths):
     pre = precompute_region(region)
     print("precomputed")
     end_points = tuple(end_points)
     q = []
-    heappush(q, tuple([1, tuple(starting_points)]))
+    heappush(q, tuple([0, 0, tuple(starting_points)]))
     been = {tuple(starting_points)}
     while q:
         # for _ in range(3):
-        step, points = heappop(q)
+        v, step, points = heappop(q)
         moves = []
+        steps = []
         # for dy, dx in dir_4:
-        for dy, dx in dir_4:
-            moves.append([])
-            for y, x in points:
-                yy, xx = y + dy, x + dx
-                if region[yy][xx] in ".@S":
+        g = [pre[point] for point in points]
+        g = list(zip(*g))
+        g = [set(itertools.chain.from_iterable(x)) for x in g]
+        for idx_dir in range(4):
+            for val in g[idx_dir]:
+                if val == 0:
+                    continue
+                moves.append([])
+                steps.append(step + val)
+                dy, dx = dir_4[idx_dir]
+                for y, x in points:
+                    # print(pre[(y, x)][idx_dir][-1])
+                    val1 = min(val, pre[(y, x)][idx_dir][-1])
+                    yy, xx = y + dy * val1, x + dx * val1
                     moves[-1].append((yy, xx))
-                else:
-                    moves[-1].append((y, x))
-        for move in moves:
+        for move, d_step in zip(moves, steps):
             move = tuple(move)
-            # z = 0
-            # for a, b in zip(move, end_points):
-            #     z += abs(a[0] - b[0])
-            #     z += abs(a[1] - b[1])
-            # if z < 4:
-            #     print(move, end_points)
-            #     pprint(region, move)
             if move == end_points:
-                return step
-                pprint(region, move)
+                print(d_step)
             if move not in been:
                 been.add(move)
-                # print(move, paths)
+                v = +d_step - sum(
+                    [paths[idx][(y, x)] for idx, (y, x) in enumerate(move)]
+                )
                 heappush(
                     q,
-                    tuple(
-                        [
-                            step + 1,
-                            move,
-                        ]
-                    ),
+                    ([v, d_step, move]),
                 )
-                # nq.append(move)
-        # print(been)
-        # print(nq)
-        # for z in nq:
-        #     pprint(region, z)
+                # pprint(region, move)
     # print(moves)
     return -1
 
@@ -270,7 +272,8 @@ def calc(region, part_2=False):
     if not part_2:
         res = sum(solve(start, region)[0] for start in starting_points)
     else:
-        res = solve_2(starting_points, end_points, region)
+        paths = [solve(start, region, "!")[1] for start in end_points]
+        res = solve_2(starting_points, end_points, region, paths)
     print(res)
     return res
 
