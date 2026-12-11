@@ -214,48 +214,40 @@ def precompute_region(region):
 
 
 def solve_2(starting_points, end_points, region, paths):
-    pre = precompute_region(region)
-    print("precomputed")
     end_points = tuple(end_points)
     q = []
     heappush(q, tuple([0, 0, tuple(starting_points)]))
-    been = {tuple(starting_points)}
+    been = {tuple(starting_points): 0}
+    max_sum = sum([max(paths[idx].values()) for idx in range(len(paths))])
     while q:
-        # for _ in range(3):
         v, step, points = heappop(q)
+        if points == end_points:
+            return step
         moves = []
-        steps = []
-        # for dy, dx in dir_4:
-        g = [pre[point] for point in points]
-        g = list(zip(*g))
-        g = [set(itertools.chain.from_iterable(x)) for x in g]
-        for idx_dir in range(4):
-            for val in g[idx_dir]:
-                if val == 0:
-                    continue
-                moves.append([])
-                steps.append(step + val)
-                dy, dx = dir_4[idx_dir]
-                for y, x in points:
-                    # print(pre[(y, x)][idx_dir][-1])
-                    val1 = min(val, pre[(y, x)][idx_dir][-1])
-                    yy, xx = y + dy * val1, x + dx * val1
+        for dy, dx in dir_4:
+            moves.append([])
+            for y, x in points:
+                yy, xx = y + dy, x + dx
+                if region[yy][xx] != "#":
                     moves[-1].append((yy, xx))
-        for move, d_step in zip(moves, steps):
+                else:
+                    moves[-1].append((y, x))
+        for move in moves:
             move = tuple(move)
-            if move == end_points:
-                print(d_step)
-            if move not in been:
-                been.add(move)
-                v = +d_step - sum(
-                    [paths[idx][(y, x)] for idx, (y, x) in enumerate(move)]
-                )
-                heappush(
-                    q,
-                    ([v, d_step, move]),
-                )
-                # pprint(region, move)
-    # print(moves)
+            if move == points:
+                continue
+            if (step + 1) >= been.get(move, 1000000000000):
+                continue
+            been[move] = step + 1
+            w = [paths[idx][(y, x)] for idx, (y, x) in enumerate(move)]
+            w_sorted = sorted(w, reverse=True)
+            base = max_sum + 1
+            tie = sum(d / (base ** (i + 1)) for i, d in enumerate(w_sorted))
+            v = +(step + 1) + max(w) + tie
+            heappush(
+                q,
+                ([v, step + 1, move]),
+            )
     return -1
 
 
