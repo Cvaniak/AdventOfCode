@@ -142,6 +142,7 @@ class Matrix:
 def part_test():
     data = read_data("test")
     assert part_1(data) == (10185, 13797)
+    assert part_2(data, "SHOVEL") == (10185, 13797)
 
 
 class Point(NamedTuple):
@@ -157,6 +158,9 @@ class Point(NamedTuple):
 
     def __add__(self, other):
         return Point(self.x + other.x, self.y + other.y)
+
+    def __sub__(self, other):
+        return Point(self.x - other.x, self.y - other.y)
 
     def __floordiv__(self, other):
         return Point(self.x // other, self.y // other)
@@ -180,6 +184,81 @@ def parse(data):
             mp[name].append(("f", a, Point.create(diff)))
     return mp
 
+# def between(a, b, c):
+#     if a[-1].isdigit():
+
+    
+
+def parse_2(data):
+    mp = defaultdict(dict)
+    for idx, line in enumerate(data):
+        if line.find("is at") > -1:
+            name, _, pos = line.partition(" is at ")
+            mp[name][idx] = Point.create(pos)
+
+        elif line.find("between") > 0:
+            name, _, ab = line.partition(" is between ")
+            a, _, b = ab.partition(" and ")
+            mp[name][idx] = ("b", a, b)
+            mp[a][idx] = ("b1", name, b)
+            mp[b][idx] = ("b2", a, name)
+
+        else:
+            name, _, diff_and_a = line.partition(" is ")
+            diff, _, a = diff_and_a.partition(" from ")
+            mp[name][idx] = ("f", a, Point.create(diff))
+            mp[a][idx] = ("f", name, -Point.create(diff))
+
+    return mp
+
+def resolve_2(mp, x, been):
+    if x not in mp:
+        return None
+    if isinstance(mp[x], Point):
+        return mp[x]
+    for idx, command in mp[x].items():
+        if isinstance(command, Point):
+            return command
+
+        if idx in been:
+            continue
+        been.add(idx)
+        if command[0] == "b":
+            a = command[1] if isinstance(command[1], Point) else resolve_2(mp, command[1], been)
+            b = command[2] if isinstance(command[2], Point) else resolve_2(mp, command[2], been)
+            if not a or not b:
+                print(command, a, b)
+                continue
+            res = (a + b) // 2
+
+        elif command[0] == "b1":
+            a = command[1] if isinstance(command[1], Point) else resolve_2(mp, command[1], been)
+            b = command[2] if isinstance(command[2], Point) else resolve_2(mp, command[2], been)
+            if not a or not b:
+                print(command, a, b)
+                continue
+            res = a + (a - b)
+        elif command[0] == "b2":
+            a = command[1] if isinstance(command[1], Point) else resolve_2(mp, command[1], been)
+            b = command[2] if isinstance(command[2], Point) else resolve_2(mp, command[2], been)
+            if not a or not b:
+                print(command, a, b)
+                continue
+            res = a - (a - b)
+
+        else:
+            a = command[1] if isinstance(command[1], Point) else resolve_2(mp, command[1], been)
+            if not a:
+                print(command, a)
+                continue
+            res = a + command[2]
+
+        been.discard(idx)
+        if res is None:
+            continue
+        mp[x] = res
+        return res
+    return None
 
 def resolve(mp, x):
     if x not in mp:
@@ -212,8 +291,12 @@ def part_1(data):
     return res
 
 
-def part_2(data):
+def part_2(data, to_find = "X"):
     ...
+    mp = parse_2(data)
+
+    res = resolve_2(mp, to_find, set())
+    return res
     # mp = parse(data)
     # print(mp["C"])
     # print(mp["D"])
